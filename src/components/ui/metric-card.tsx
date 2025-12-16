@@ -24,21 +24,21 @@ function MetricCard({
     <div
       data-slot="metric-card"
       className={cn(
-        "bg-card border border-border p-4 hover-border-glow transition-all",
+        "bg-card border border-border p-5 hover-border-glow transition-all",
         className
       )}
       {...props}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">
+          <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
             {label}
           </div>
-          <div className="text-2xl font-bold terminal-text tabular-nums">{value}</div>
+          <div className="text-3xl font-bold terminal-text tabular-nums">{value}</div>
           {subValue && (
             <div
               className={cn(
-                "text-xs mt-1",
+                "text-sm mt-1.5",
                 trend === "up" && "text-cyber",
                 trend === "down" && "text-destructive",
                 trend === "neutral" && "text-muted-foreground"
@@ -49,7 +49,7 @@ function MetricCard({
           )}
         </div>
         {icon && (
-          <div className="w-10 h-10 border border-border flex items-center justify-center text-muted-foreground">
+          <div className="w-12 h-12 border border-border flex items-center justify-center text-muted-foreground">
             {icon}
           </div>
         )}
@@ -70,18 +70,18 @@ function MetricRow({ items, className, ...props }: MetricRowProps) {
   return (
     <div
       data-slot="metric-row"
-      className={cn("flex items-center gap-8", className)}
+      className={cn("flex items-center gap-10", className)}
       {...props}
     >
       {items.map((item, index) => (
         <React.Fragment key={index}>
           <div>
-            <div className="text-2xl font-bold terminal-text">{item.value}</div>
-            <div className="text-[10px] text-muted-foreground uppercase tracking-wider">
+            <div className="text-3xl font-bold terminal-text">{item.value}</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">
               {item.label}
             </div>
           </div>
-          {index < items.length - 1 && <div className="w-px h-12 bg-border" />}
+          {index < items.length - 1 && <div className="w-px h-14 bg-border" />}
         </React.Fragment>
       ))}
     </div>

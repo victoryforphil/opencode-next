@@ -13,22 +13,24 @@ function DataPanel({ title, subtitle, className, children, ...props }: DataPanel
     <div
       data-slot="data-panel"
       className={cn(
-        "backdrop-blur-md bg-black/80 text-white/90 border border-white/10 font-mono",
+        "backdrop-blur-md border font-mono",
+        "bg-slate-100 text-slate-800 border-slate-300",
+        "dark:bg-black/80 dark:text-white/90 dark:border-white/10",
         className
       )}
       {...props}
     >
-      <div className="border-b border-white/10 px-4 py-2 bg-white/5 flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-widest font-medium text-white/70">
+      <div className="border-b px-5 py-3 flex items-center justify-between border-slate-300 bg-slate-200/50 dark:border-white/10 dark:bg-white/5">
+        <span className="text-xs uppercase tracking-widest font-medium text-slate-600 dark:text-white/70">
           {title}
         </span>
         {subtitle && (
-          <span className="text-[9px] uppercase tracking-wider text-white/40">
+          <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-white/40">
             {subtitle}
           </span>
         )}
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </div>
   )
 }
@@ -43,11 +45,11 @@ function DataRow({ label, value, valueClassName, className, ...props }: DataRowP
   return (
     <div
       data-slot="data-row"
-      className={cn("flex items-center justify-between py-1", className)}
+      className={cn("flex items-center justify-between py-2", className)}
       {...props}
     >
-      <span className="text-[10px] uppercase tracking-wider text-white/50">{label}</span>
-      <span className={cn("text-xs font-medium", valueClassName)}>{value}</span>
+      <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-white/50">{label}</span>
+      <span className={cn("text-sm font-medium", valueClassName)}>{value}</span>
     </div>
   )
 }
@@ -61,7 +63,7 @@ function DataGrid({ columns = 4, className, children, ...props }: DataGridProps)
     <div
       data-slot="data-grid"
       className={cn(
-        "grid divide-x divide-white/10",
+        "grid divide-x divide-slate-300 dark:divide-white/10",
         columns === 2 && "grid-cols-2",
         columns === 3 && "grid-cols-3",
         columns === 4 && "grid-cols-4",
@@ -84,11 +86,11 @@ function DataCell({ label, value, valueClassName, className, ...props }: DataCel
   return (
     <div
       data-slot="data-cell"
-      className={cn("px-3 py-2 text-center", className)}
+      className={cn("px-4 py-3 text-center", className)}
       {...props}
     >
-      <div className={cn("text-sm font-bold tabular-nums", valueClassName)}>{value}</div>
-      <div className="text-[9px] uppercase tracking-widest text-white/40 mt-0.5">{label}</div>
+      <div className={cn("text-lg font-bold tabular-nums", valueClassName)}>{value}</div>
+      <div className="text-[10px] uppercase tracking-widest text-slate-500 dark:text-white/40 mt-1">{label}</div>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { DM_Sans, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 import { Sidebar } from "@/components/layout/sidebar"
+import { ThemeProvider } from "@/components/theme-provider"
 
 const dmSans = DM_Sans({
   variable: "--font-sans",
@@ -14,7 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "OpenCode Dashboard",
+  title: "NextCode",
   description: "Web dashboard for OpenCode AI coding agent",
 }
 
@@ -24,14 +25,21 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${dmSans.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <div className="flex h-screen overflow-hidden">
-          <Sidebar />
-          <main className="flex-1 overflow-auto dot-grid">{children}</main>
-        </div>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <div className="flex h-screen overflow-hidden">
+            <Sidebar />
+            <main className="flex-1 overflow-auto dot-grid">{children}</main>
+          </div>
+        </ThemeProvider>
       </body>
     </html>
   )

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { DataPanel } from "@/components/ui/data-panel"
 import { useState, useEffect } from "react"
 import { getServerUrl } from "@/lib/opencode-client"
-import { ExternalLink, Server, Info } from "lucide-react"
+import { ExternalLink, Server, Info, Palette } from "lucide-react"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 export default function SettingsPage() {
   const [serverUrl, setServerUrl] = useState("")
@@ -20,6 +21,29 @@ export default function SettingsPage() {
       <Header title="Settings" subtitle="Configuration" />
 
       <div className="flex-1 p-6 space-y-6 max-w-2xl">
+        {/* Theme Preference */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Palette className="size-4 text-muted-foreground" />
+              <CardTitle>Appearance</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <label className="text-[10px] uppercase tracking-widest text-muted-foreground block mb-3">
+                Theme
+              </label>
+              <div className="flex items-center gap-4">
+                <ThemeToggle />
+                <span className="text-xs text-muted-foreground">
+                  Choose light, dark, or system preference
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Server Configuration */}
         <Card>
           <CardHeader>
@@ -70,7 +94,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Theme</span>
-              <span className="font-mono">Cyber / Milpunk</span>
+              <span className="font-mono">Light / Dark</span>
             </div>
           </div>
         </DataPanel>
@@ -85,7 +109,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              OpenCode Dashboard is a web interface for monitoring and interacting with
+              NextCode Dashboard is a web interface for monitoring and interacting with
               OpenCode AI coding agent sessions. Features include session management,
               agent monitoring, and usage analytics.
             </p>

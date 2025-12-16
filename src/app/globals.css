@@ -56,8 +56,54 @@
   --animate-float: float 6s ease-in-out infinite;
 }
 
-/* OPENCODE-NEXT - DARK CYBER / MILPUNK THEME */
+/* ========================================
+   NEXTCODE - LIGHT THEME (ANDURIL/NOMINAL STYLE)
+   Clean, professional, defense-tech aesthetic
+   ======================================== */
 :root {
+  --radius: 0.25rem;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f172a;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --input: #f8fafc;
+  --ring: #cbd5e1;
+  --cyber: #0ea5e9;
+  --cyber-dim: #0284c7;
+  --warning: #f59e0b;
+  --chart-1: #0ea5e9;
+  --chart-2: #8b5cf6;
+  --chart-3: #f59e0b;
+  --chart-4: #10b981;
+  --chart-5: #ef4444;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #0ea5e9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #cbd5e1;
+  --font-sans: "DM Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+}
+
+/* ========================================
+   DARK THEME (CYBER/TACTICAL)
+   ======================================== */
+.dark {
   --radius: 0.125rem;
   --background: #000000;
   --foreground: #ffffff;
@@ -93,8 +139,6 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #1a1a1a;
   --sidebar-ring: #333333;
-  --font-sans: "DM Sans", "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
 }
 
 @layer base {
@@ -109,8 +153,8 @@
 
 /* Custom scrollbar - minimal */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -118,38 +162,60 @@
 }
 
 ::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-thumb {
   background: #333;
   border-radius: 0;
 }
 
-::-webkit-scrollbar-thumb:hover {
+.dark ::-webkit-scrollbar-thumb:hover {
   background: #444;
 }
 
-/* Blocky buttons and inputs */
-button, input, select, textarea {
+/* Blocky buttons and inputs in dark mode */
+.dark button, .dark input, .dark select, .dark textarea {
   border-radius: 2px !important;
 }
 
-/* DOT GRID PATTERN */
+/* DOT GRID PATTERN - adapts to theme */
 .dot-grid {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+.dark .dot-grid {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
 }
 
 /* Subtle line grid */
 .grid-pattern {
   background-image: 
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.5;
+}
+
+.dark .grid-pattern {
+  background-image: 
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 40px 40px;
+  opacity: 1;
 }
 
 /* Terminal text effect */
 .terminal-text {
   font-family: var(--font-mono);
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
 }
 
 /* Uppercase tracking */
@@ -158,18 +224,28 @@ button, input, select, textarea {
   letter-spacing: 0.08em;
 }
 
-/* Glass morphism - subtle */
+/* Glass morphism - adapts to theme */
 .glass {
-  background: rgba(10, 10, 10, 0.7);
+  background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+}
+
+.dark .glass {
+  background: rgba(10, 10, 10, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .glass-subtle {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(255, 255, 255, 0.5);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+}
+
+.dark .glass-subtle {
+  background: rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
@@ -268,8 +344,8 @@ button, input, select, textarea {
   opacity: 0;
 }
 
-/* Scan line effect overlay */
-.scan-line::after {
+/* Scan line effect overlay - dark mode only */
+.dark .scan-line::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -292,12 +368,17 @@ button, input, select, textarea {
   transform: translateY(-2px);
 }
 
-/* Border glow on hover - subtle */
+/* Border glow on hover */
 .hover-border-glow {
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .hover-border-glow:hover {
+  border-color: var(--ring);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.dark .hover-border-glow:hover {
   border-color: rgba(255, 255, 255, 0.15);
   box-shadow: 0 0 20px rgba(255, 255, 255, 0.03);
 }
@@ -308,13 +389,18 @@ button, input, select, textarea {
 }
 
 .hover-cyber-glow:hover {
+  border-color: var(--cyber);
+  box-shadow: 0 1px 8px rgba(14, 165, 233, 0.15);
+}
+
+.dark .hover-cyber-glow:hover {
   border-color: rgba(0, 255, 170, 0.3);
   box-shadow: 0 0 20px rgba(0, 255, 170, 0.1);
 }
 
-/* Text gradient - white to gray */
+/* Text gradient */
 .text-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #666666 100%);
+  background: linear-gradient(135deg, var(--foreground) 0%, var(--muted-foreground) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -322,7 +408,7 @@ button, input, select, textarea {
 
 /* Cyber text gradient */
 .text-cyber-gradient {
-  background: linear-gradient(135deg, #00ffaa 0%, #00aaff 100%);
+  background: linear-gradient(135deg, var(--cyber) 0%, var(--cyber-dim) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
