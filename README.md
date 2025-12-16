@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OpenCode Next
+
+A dark cyber/milpunk themed web dashboard for [OpenCode](https://opencode.ai) AI coding agent.
+
+## Features
+
+- **Dashboard**: System overview with metrics and quick stats
+- **Sessions**: View and manage OpenCode chat sessions
+- **Agents**: Browse available agents (primary and sub-agents)
+- **Usage Analytics**: Track token usage and costs by model type
+- **Dark Cyber Theme**: Military-punk inspired UI with sharp edges and terminal aesthetics
+
+## Tech Stack
+
+- **Next.js 15** (App Router)
+- **React 19**
+- **Tailwind CSS v4** with custom cyber theme
+- **shadcn/ui** components (modified)
+- **Bun** runtime/package manager
+- **@opencode-ai/sdk** for API integration
+- **SWR** for data fetching
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- [Bun](https://bun.sh) installed
+- OpenCode server running (default: `http://localhost:4000`)
+
+### Installation
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+# Clone the repository
+git clone https://github.com/victoryforphil/opencode-next.git
+cd opencode-next
+
+# Install dependencies
+bun install
+
+# Copy environment file
+cp .env.example .env.local
+
+# Edit .env.local to point to your OpenCode server
+# NEXT_PUBLIC_OPENCODE_URL=http://localhost:4000
+```
+
+### Development
+
+```bash
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+bun run build
+```
 
-## Learn More
+## Configuration
 
-To learn more about Next.js, take a look at the following resources:
+| Environment Variable | Description | Default |
+|---------------------|-------------|---------|
+| `NEXT_PUBLIC_OPENCODE_URL` | URL of OpenCode server | `http://localhost:4000` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+├── app/                    # Next.js App Router pages
+│   ├── page.tsx            # Dashboard
+│   ├── sessions/           # Sessions list & detail
+│   ├── agents/             # Agents overview
+│   ├── usage/              # Usage analytics
+│   └── settings/           # Configuration
+├── components/
+│   ├── ui/                 # Reusable cyber UI components
+│   │   ├── button.tsx
+│   │   ├── card.tsx
+│   │   ├── data-panel.tsx  # HUD-style info panel
+│   │   ├── metric-card.tsx
+│   │   ├── terminal-text.tsx
+│   │   └── ...
+│   └── layout/
+│       ├── sidebar.tsx
+│       └── header.tsx
+├── hooks/                  # React hooks
+│   ├── use-sessions.ts
+│   ├── use-agents.ts
+│   └── use-model-usage.ts
+└── lib/
+    ├── opencode-client.ts  # SDK client
+    └── utils.ts            # Utilities
+```
 
-## Deploy on Vercel
+## Theme
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The UI uses a dark cyber/milpunk aesthetic inspired by military HUDs:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Colors**: Pure black background, white text hierarchy, cyber green (#00ffaa) accents
+- **Typography**: DM Sans + JetBrains Mono, uppercase tracking
+- **Borders**: Sharp 2px radius, subtle white/10 borders
+- **Patterns**: Dot grids, glass morphism, terminal-style panels
+
+## License
+
+MIT
