@@ -3,7 +3,6 @@
 import { Header } from "@/components/layout/header"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { StatusIndicator } from "@/components/ui/status-indicator"
 import { useSessions } from "@/hooks/use-sessions"
 import { MessageSquare, Plus, Trash2, Clock, Hash } from "lucide-react"
@@ -39,7 +38,7 @@ export default function SessionsPage() {
         subtitle={`${sessions.length} total`}
         onRefresh={refresh}
         actions={
-          <Button variant="cyber" size="sm" onClick={handleNewSession}>
+          <Button variant="accent" size="sm" onClick={handleNewSession}>
             <Plus className="size-3" />
             New Session
           </Button>
@@ -58,7 +57,7 @@ export default function SessionsPage() {
             <p className="text-sm text-muted-foreground mb-4">
               Create a new session to start chatting with OpenCode
             </p>
-            <Button variant="cyber" onClick={handleNewSession}>
+            <Button variant="accent" onClick={handleNewSession}>
               <Plus className="size-4" />
               Create Session
             </Button>
@@ -67,7 +66,7 @@ export default function SessionsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {sessions.map((session) => (
               <Link key={session.id} href={`/sessions/${session.id}`}>
-                <Card className="h-full hover-cyber-glow cursor-pointer transition-all">
+                <Card className="h-full hover-accent-glow cursor-pointer transition-all">
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
@@ -113,7 +112,7 @@ export default function SessionsPage() {
                       <div className="mt-3 pt-3 border-t border-border">
                         <div className="grid grid-cols-3 gap-2 text-center">
                           <div>
-                            <div className="text-sm font-bold text-cyber">+{session.summary.additions || 0}</div>
+                            <div className="text-sm font-bold text-primary">+{session.summary.additions || 0}</div>
                             <div className="text-[9px] text-muted-foreground uppercase">Added</div>
                           </div>
                           <div>

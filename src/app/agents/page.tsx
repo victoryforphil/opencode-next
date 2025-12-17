@@ -21,12 +21,12 @@ export default function AgentsPage() {
             <DataCell
               label="Primary"
               value={primaryAgents.length}
-              valueClassName="text-cyber"
+              valueClassName="text-primary"
             />
             <DataCell
               label="Sub-Agents"
               value={subAgents.length}
-              valueClassName="text-warning"
+              valueClassName="text-muted-foreground"
             />
             <DataCell label="All Mode" value={allModeAgents.length} />
             <DataCell label="Total" value={agents.length} />
@@ -43,7 +43,7 @@ export default function AgentsPage() {
             {primaryAgents.length > 0 && (
               <section>
                 <h2 className="text-[10px] uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
-                  <Zap className="size-3 text-cyber" />
+                  <Zap className="size-3 text-primary" />
                   Primary Agents
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -58,7 +58,7 @@ export default function AgentsPage() {
             {subAgents.length > 0 && (
               <section>
                 <h2 className="text-[10px] uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
-                  <Bot className="size-3 text-warning" />
+                  <Bot className="size-3 text-muted-foreground" />
                   Sub-Agents
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -132,7 +132,7 @@ function AgentCard({ agent }: AgentCardProps) {
             <div className="flex items-center gap-2">
               <CardTitle className="text-sm truncate">{agent.name}</CardTitle>
               {agent.native && (
-                <Badge variant="cyber" className="text-[8px]">
+                <Badge variant="accent" className="text-[8px]">
                   Native
                 </Badge>
               )}
@@ -152,9 +152,9 @@ function AgentCard({ agent }: AgentCardProps) {
           <Badge
             variant={
               agent.mode === "primary"
-                ? "cyber"
+                ? "accent"
                 : agent.mode === "subagent"
-                ? "warning"
+                ? "muted"
                 : "outline"
             }
           >

@@ -10,10 +10,10 @@ const statusIndicatorVariants = cva(
     variants: {
       status: {
         idle: "text-muted-foreground",
-        busy: "text-cyber",
+        busy: "text-primary",
         error: "text-destructive",
-        pending: "text-warning",
-        success: "text-cyber",
+        pending: "text-muted-foreground",
+        success: "text-primary",
       },
     },
     defaultVariants: {
@@ -48,10 +48,10 @@ function StatusIndicator({
           className={cn(
             "size-1.5 rounded-full",
             status === "idle" && "bg-muted-foreground",
-            status === "busy" && "bg-cyber",
+            status === "busy" && "bg-primary",
             status === "error" && "bg-destructive",
-            status === "pending" && "bg-warning",
-            status === "success" && "bg-cyber",
+            status === "pending" && "bg-muted-foreground",
+            status === "success" && "bg-primary",
             pulse && "animate-pulse"
           )}
         />

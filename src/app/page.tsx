@@ -27,9 +27,9 @@ export default function DashboardPage() {
         {/* Status Banner */}
         <DataPanel title="SYS_STATUS" subtitle="LIVE">
           <DataGrid columns={4}>
-            <DataCell label="Sessions" value={activeSessions} valueClassName="text-cyber" />
+            <DataCell label="Sessions" value={activeSessions} valueClassName="text-primary" />
             <DataCell label="Agents" value={agents.length} />
-            <DataCell label="Sub-Agents" value={subAgents.length} valueClassName="text-warning" />
+            <DataCell label="Sub-Agents" value={subAgents.length} valueClassName="text-muted-foreground" />
             <DataCell
               label="Status"
               value={
@@ -77,7 +77,7 @@ export default function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Recent Sessions</CardTitle>
-                <Link href="/sessions" className="text-[10px] text-cyber uppercase tracking-wider hover:underline">
+                <Link href="/sessions" className="text-[10px] text-primary uppercase tracking-wider hover:underline">
                   View All
                 </Link>
               </div>
@@ -124,7 +124,7 @@ export default function DashboardPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Active Agents</CardTitle>
-                <Link href="/agents" className="text-[10px] text-cyber uppercase tracking-wider hover:underline">
+                <Link href="/agents" className="text-[10px] text-primary uppercase tracking-wider hover:underline">
                   View All
                 </Link>
               </div>
@@ -164,7 +164,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                       </div>
-                      <Badge variant={agent.mode === "primary" ? "cyber" : "outline"}>
+                      <Badge variant={agent.mode === "primary" ? "accent" : "outline"}>
                         {agent.mode}
                       </Badge>
                     </li>

@@ -24,7 +24,10 @@ export async function GET(
       },
     })
 
-    const data = await response.json()
+    // Handle empty responses
+    const text = await response.text()
+    const data = text ? JSON.parse(text) : null
+    
     return NextResponse.json(data, { status: response.status })
   } catch (error) {
     console.error("Proxy error:", error)
@@ -54,7 +57,14 @@ export async function POST(
       body: JSON.stringify(body),
     })
 
-    const data = await response.json()
+    // Handle empty responses (204, 201, etc.)
+    if (response.status === 204 || response.headers.get('content-length') === '0') {
+      return new NextResponse(null, { status: response.status })
+    }
+
+    const text = await response.text()
+    const data = text ? JSON.parse(text) : null
+    
     return NextResponse.json(data, { status: response.status })
   } catch (error) {
     console.error("Proxy error:", error)
@@ -81,11 +91,13 @@ export async function DELETE(
       },
     })
 
-    if (response.status === 204) {
+    if (response.status === 204 || response.headers.get('content-length') === '0') {
       return new NextResponse(null, { status: 204 })
     }
 
-    const data = await response.json()
+    const text = await response.text()
+    const data = text ? JSON.parse(text) : null
+    
     return NextResponse.json(data, { status: response.status })
   } catch (error) {
     console.error("Proxy error:", error)
