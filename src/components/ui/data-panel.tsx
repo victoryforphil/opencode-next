@@ -1,14 +1,28 @@
 "use client"
 
 import * as React from "react"
+import { useState } from "react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface DataPanelProps extends React.ComponentProps<"div"> {
   title: string
   subtitle?: string
+  collapsible?: boolean
+  defaultExpanded?: boolean
 }
 
-function DataPanel({ title, subtitle, className, children, ...props }: DataPanelProps) {
+function DataPanel({ 
+  title, 
+  subtitle, 
+  collapsible = true, 
+  defaultExpanded = true, 
+  className, 
+  children, 
+  ...props 
+}: DataPanelProps) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded)
+
   return (
     <div
       data-slot="data-panel"
@@ -20,17 +34,40 @@ function DataPanel({ title, subtitle, className, children, ...props }: DataPanel
       )}
       {...props}
     >
-      <div className="border-b px-5 py-3 flex items-center justify-between border-slate-300 bg-slate-200/50 dark:border-white/10 dark:bg-white/5">
-        <span className="text-xs uppercase tracking-widest font-medium text-slate-600 dark:text-white/70">
-          {title}
-        </span>
-        {subtitle && (
-          <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-white/40">
-            {subtitle}
+      {collapsible ? (
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="w-full border-b px-4 py-2.5 flex items-center justify-between border-slate-300 bg-slate-200/50 dark:border-white/10 dark:bg-white/5 hover:bg-slate-300/50 dark:hover:bg-white/10 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            {isExpanded ? (
+              <ChevronDown className="size-3 text-slate-500 dark:text-white/50" />
+            ) : (
+              <ChevronRight className="size-3 text-slate-500 dark:text-white/50" />
+            )}
+            <span className="text-xs uppercase tracking-widest font-medium text-slate-600 dark:text-white/70">
+              {title}
+            </span>
+          </div>
+          {subtitle && (
+            <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-white/40">
+              {subtitle}
+            </span>
+          )}
+        </button>
+      ) : (
+        <div className="border-b px-5 py-3 flex items-center justify-between border-slate-300 bg-slate-200/50 dark:border-white/10 dark:bg-white/5">
+          <span className="text-xs uppercase tracking-widest font-medium text-slate-600 dark:text-white/70">
+            {title}
           </span>
-        )}
-      </div>
-      <div className="p-5">{children}</div>
+          {subtitle && (
+            <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-white/40">
+              {subtitle}
+            </span>
+          )}
+        </div>
+      )}
+      {isExpanded && <div className="p-4">{children}</div>}
     </div>
   )
 }

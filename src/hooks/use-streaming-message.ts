@@ -1,123 +1,221 @@
 "use client"
 
-import { useState, useCallback, useRef } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
+import { getOpencodeClient } from "@/lib/opencode-client"
 
-export interface StreamingMessage {
-  id: string
-  role: "user" | "assistant"
-  parts: Array<{
-    id: string
-    type: string
-    text?: string
-    name?: string
-    input?: unknown
-    output?: unknown
-    description?: string
-    agent?: string
-  }>
-  info: {
-    role: string
-    modelID?: string
-    agent?: string
-    tokens?: {
-      input: number
-      output: number
-    }
-  }
+interface StreamingState {
+  isStreaming: boolean
+  streamingMessageId: string | null
+  streamingText: string
+  streamingParts: Map<string, { type: string; text: string; [key: string]: unknown }>
 }
 
 interface UseStreamingMessageOptions {
-  sessionId: string
-  onComplete?: () => void
-  onError?: (error: Error) => void
+  sessionId: string | null
+  onMessageUpdate?: () => void
+  onStreamStart?: () => void
+  onStreamEnd?: () => void
 }
 
-export function useStreamingMessage({ sessionId, onComplete, onError }: UseStreamingMessageOptions) {
-  const [streamingMessage, setStreamingMessage] = useState<StreamingMessage | null>(null)
-  const [isStreaming, setIsStreaming] = useState(false)
-  const [error, setError] = useState<Error | null>(null)
-  const abortControllerRef = useRef<AbortController | null>(null)
+// Event types from SDK
+type EventType = {
+  type: string
+  properties?: Record<string, unknown>
+}
 
-  const sendMessage = useCallback(
-    async (
-      message: string,
-      options?: {
-        model?: { providerID: string; modelID: string }
-        agent?: string
-      }
-    ) => {
-      try {
-        setIsStreaming(true)
-        setError(null)
-        setStreamingMessage(null)
+export function useStreamingMessage({
+  sessionId,
+  onMessageUpdate,
+  onStreamStart,
+  onStreamEnd,
+}: UseStreamingMessageOptions) {
+  const [state, setState] = useState<StreamingState>({
+    isStreaming: false,
+    streamingMessageId: null,
+    streamingText: "",
+    streamingParts: new Map(),
+  })
+  
+  const isListeningRef = useRef(false)
+  const shouldStopRef = useRef(false)
+  const client = getOpencodeClient()
 
-        // Cancel any ongoing stream
-        if (abortControllerRef.current) {
-          abortControllerRef.current.abort()
-        }
+  const startListening = useCallback(async () => {
+    if (!sessionId || isListeningRef.current) return
 
-        abortControllerRef.current = new AbortController()
+    isListeningRef.current = true
+    shouldStopRef.current = false
 
-        // Initialize assistant message
-        const assistantMessage: StreamingMessage = {
-          id: `assistant-${Date.now()}`,
-          role: "assistant",
-          parts: [],
-          info: { role: "assistant" },
-        }
+    try {
+      const result = await client.event.subscribe()
+      const stream = result.stream
 
-        setStreamingMessage(assistantMessage)
+      // Handle SSE events - Event type comes directly without wrapper
+      for await (const event of stream) {
+        if (shouldStopRef.current) break
+        if (!event) continue
+        
+        const eventData = event as EventType
+        const eventType = eventData.type
+        const properties = eventData.properties
 
-        // For now, use the regular promptAsync API
-        // TODO: Switch to SSE when OpenCode server supports it
-        const response = await fetch("/api/session.promptAsync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            path: { sessionID: sessionId },
-            body: {
-              message,
-              ...(options?.model && { model: options.model }),
-              ...(options?.agent && { agent: options.agent }),
-            },
-          }),
-          signal: abortControllerRef.current.signal,
-        })
-
-        if (!response.ok) {
-          throw new Error(`Failed to send message: ${response.statusText}`)
-        }
-
-        // Since we don't have streaming yet, just complete immediately
-        setIsStreaming(false)
-        onComplete?.()
-      } catch (err) {
-        if (err instanceof Error) {
-          if (err.name === "AbortError") {
-            return
+        switch (eventType) {
+          case "session.status": {
+            // Session status changed (busy/idle)
+            const statusProps = properties as { sessionID?: string; status?: { type: string } }
+            if (statusProps?.sessionID === sessionId) {
+              if (statusProps.status?.type === "busy") {
+                setState(prev => ({
+                  ...prev,
+                  isStreaming: true,
+                }))
+                onStreamStart?.()
+              } else if (statusProps.status?.type === "idle") {
+                setState(prev => ({
+                  ...prev,
+                  isStreaming: false,
+                  streamingMessageId: null,
+                  streamingText: "",
+                  streamingParts: new Map(),
+                }))
+                onStreamEnd?.()
+                onMessageUpdate?.()
+              }
+            }
+            break
           }
-          setError(err)
-          onError?.(err)
-        }
-        setIsStreaming(false)
-      }
-    },
-    [sessionId, onComplete, onError]
-  )
 
-  const cancelStream = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort()
-      abortControllerRef.current = null
+          case "session.updated": {
+            const sessionData = properties as { id?: string; status?: string }
+            if (sessionData?.id === sessionId) {
+              if (sessionData.status === "busy") {
+                setState(prev => ({
+                  ...prev,
+                  isStreaming: true,
+                }))
+                onStreamStart?.()
+              } else if (sessionData.status === "idle") {
+                setState(prev => ({
+                  ...prev,
+                  isStreaming: false,
+                  streamingMessageId: null,
+                  streamingText: "",
+                  streamingParts: new Map(),
+                }))
+                onStreamEnd?.()
+                onMessageUpdate?.()
+              }
+            }
+            break
+          }
+
+          case "message.updated": {
+            const msgProps = properties as { info?: { sessionID?: string; id?: string; role?: string } }
+            const msgInfo = msgProps?.info
+            if (msgInfo?.sessionID === sessionId && msgInfo?.role === "assistant") {
+              setState(prev => ({
+                ...prev,
+                isStreaming: true,
+                streamingMessageId: msgInfo.id || null,
+              }))
+              onStreamStart?.()
+            }
+            break
+          }
+
+          case "message.part.updated": {
+            const partProps = properties as { part?: { id?: string; sessionID?: string; type?: string; text?: string }; delta?: string }
+            const part = partProps?.part
+            const delta = partProps?.delta
+            
+            // Only handle parts for our session
+            if (part?.sessionID !== sessionId) break
+            
+            if (part?.type === "text") {
+              setState(prev => {
+                const newParts = new Map(prev.streamingParts)
+                const existing = newParts.get(part.id || "") || { type: "text", text: "" }
+                
+                // If delta is provided, append it; otherwise use the full text
+                const newText = delta 
+                  ? (existing.text || "") + delta
+                  : (part.text || "")
+                
+                newParts.set(part.id || "", { ...existing, text: newText, type: "text" })
+                
+                // Combine all text parts
+                const allText = Array.from(newParts.values())
+                  .filter(p => p.type === "text")
+                  .map(p => p.text)
+                  .join("")
+                
+                return {
+                  ...prev,
+                  isStreaming: true,
+                  streamingText: allText,
+                  streamingParts: newParts,
+                }
+              })
+            }
+            break
+          }
+
+          case "session.idle": {
+            const idleProps = properties as { sessionID?: string }
+            if (idleProps?.sessionID === sessionId) {
+              setState(prev => ({
+                ...prev,
+                isStreaming: false,
+                streamingMessageId: null,
+                streamingText: "",
+                streamingParts: new Map(),
+              }))
+              onStreamEnd?.()
+              onMessageUpdate?.()
+            }
+            break
+          }
+        }
+      }
+    } catch (err) {
+      console.error("SSE connection error:", err)
+    } finally {
+      isListeningRef.current = false
+      // Reconnect if not intentionally stopped
+      if (!shouldStopRef.current && sessionId) {
+        setTimeout(() => startListening(), 1000)
+      }
     }
-    setIsStreaming(false)
-  }, [])
+  }, [sessionId, client, onMessageUpdate, onStreamStart, onStreamEnd])
+
+  // Start listening when session changes
+  useEffect(() => {
+    if (sessionId) {
+      startListening()
+    }
+
+    return () => {
+      shouldStopRef.current = true
+    }
+  }, [sessionId, startListening])
+
+  // Reconnect on visibility change
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && sessionId && !isListeningRef.current) {
+        startListening()
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
+    }
+  }, [sessionId, startListening])
 
   return {
-    sendMessage,
-    streamingMessage,
-    isStreaming,
-    error,
-    cancelStream,
+    isStreaming: state.isStreaming,
+    streamingMessageId: state.streamingMessageId,
+    streamingText: state.streamingText,
   }
 }

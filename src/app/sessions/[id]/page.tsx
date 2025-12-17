@@ -1,18 +1,8 @@
 "use client"
 
 import { useParams } from "next/navigation"
-import { Header } from "@/components/layout/header"
-import { Badge } from "@/components/ui/badge"
-import { DataPanel } from "@/components/ui/data-panel"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { useSessionMessages, useSessionUsage } from "@/hooks/use-session-messages"
-import { useSessions } from "@/hooks/use-sessions"
-import { useSendMessage } from "@/hooks/use-send-message"
-import { useProviders } from "@/hooks/use-providers"
-import { useAgents } from "@/hooks/use-agents"
-import { ChatInput } from "@/components/ui/chat-input"
+import { useMemo, useRef, useEffect, useState } from "react"
 import {
-  User,
   Bot,
   FileEdit,
   Terminal,
@@ -21,11 +11,29 @@ import {
   Globe,
   Wrench,
   Settings2,
-  ChevronRight,
   PanelRightOpen,
   PanelRightClose,
 } from "lucide-react"
-import { useMemo, useRef, useEffect, useState } from "react"
+import { Header } from "@/components/layout/header"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { ChatInput } from "@/components/ui/chat-input"
+import { ToolCall, SubtaskCall } from "@/components/ui/tool-call"
+import { ResizablePanel } from "@/components/ui/resizable-panel"
+import { 
+  MessageAvatar, 
+  MessageHeader, 
+  MessageContent, 
+  MessageText,
+  StreamingIndicator 
+} from "@/components/ui/message"
+import { SessionSidebarContent } from "@/components/ui/session-sidebar"
+import { useSessionMessages, useSessionUsage } from "@/hooks/use-session-messages"
+import { useSessions } from "@/hooks/use-sessions"
+import { useSendMessage } from "@/hooks/use-send-message"
+import { useProviders } from "@/hooks/use-providers"
+import { useAgents } from "@/hooks/use-agents"
+import { useCommands } from "@/hooks/use-commands"
+import { useStreamingMessage } from "@/hooks/use-streaming-message"
 
 // Tool icon mapping
 const toolIcons: Record<string, React.ReactNode> = {
@@ -39,94 +47,6 @@ const toolIcons: Record<string, React.ReactNode> = {
   task: <Bot className="size-3" />,
 }
 
-function formatTokens(num: number): string {
-  if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
-  if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
-  return num.toString()
-}
-
-function formatCost(cost: number): string {
-  if (cost < 0.01) return `$${cost.toFixed(4)}`
-  return `$${cost.toFixed(2)}`
-}
-
-// Model usage breakdown component
-function ModelUsageBar({ modelUsage, totalTokens }: { modelUsage: Record<string, number>; totalTokens: number }) {
-  const sortedModels = Object.entries(modelUsage)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 5)
-
-  if (totalTokens === 0) return null
-
-  return (
-    <div className="space-y-2">
-      {sortedModels.map(([model, tokens]) => {
-        const percentage = (tokens / totalTokens) * 100
-        return (
-          <div key={model} className="space-y-1">
-            <div className="flex justify-between text-[10px]">
-              <span className="text-muted-foreground truncate max-w-[120px]" title={model}>
-                {model}
-              </span>
-              <span className="font-mono">{percentage.toFixed(0)}%</span>
-            </div>
-            <div className="h-1 bg-white/5 overflow-hidden">
-              <div
-                className="h-full bg-white/40"
-                style={{ width: `${percentage}%` }}
-              />
-            </div>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-// Agent/Model tree component
-function AgentModelTree({ messages }: { messages: Array<{ info: { role: string; modelID?: string; agent?: string; parentID?: string } }> }) {
-  const tree = useMemo(() => {
-    const agentMap = new Map<string, { model?: string; count: number; children: string[] }>()
-    
-    messages.forEach((msg) => {
-      if (msg.info.role === "assistant" && msg.info.agent) {
-        const agent = msg.info.agent
-        const existing = agentMap.get(agent) || { model: msg.info.modelID, count: 0, children: [] }
-        existing.count++
-        if (msg.info.modelID) existing.model = msg.info.modelID
-        agentMap.set(agent, existing)
-      }
-    })
-
-    return Array.from(agentMap.entries()).map(([name, data]) => ({
-      name,
-      model: data.model,
-      count: data.count,
-    }))
-  }, [messages])
-
-  if (tree.length === 0) return <span className="text-muted-foreground text-xs">No agents used</span>
-
-  return (
-    <div className="space-y-1">
-      {tree.map((agent) => (
-        <div key={agent.name} className="text-xs">
-          <div className="flex items-center gap-1.5">
-            <ChevronRight className="size-3 text-white/40" />
-            <span className="text-white/80">{agent.name}</span>
-            <span className="text-muted-foreground">({agent.count})</span>
-          </div>
-          {agent.model && (
-            <div className="ml-4 text-[10px] text-muted-foreground">
-              {agent.model}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export default function SessionPage() {
   const params = useParams()
   const sessionId = params.id as string
@@ -136,7 +56,13 @@ export default function SessionPage() {
   const { messages, isLoading, refresh } = useSessionMessages(sessionId)
   const usage = useSessionUsage(sessionId)
   const { providers } = useProviders()
-  const { primaryAgents } = useAgents()
+  const { agents, primaryAgents } = useAgents()
+  const { commands } = useCommands()
+
+  const { isStreaming, streamingText } = useStreamingMessage({
+    sessionId,
+    onMessageUpdate: refresh,
+  })
   
   const [selectedModel, setSelectedModel] = useState<{ providerID: string; modelID: string } | null>(null)
   const [selectedAgent, setSelectedAgent] = useState<string | null>(null)
@@ -145,9 +71,7 @@ export default function SessionPage() {
   
   const { sendMessage, isSending, error: sendError } = useSendMessage({
     sessionId,
-    onSuccess: () => {
-      refresh()
-    },
+    onSuccess: refresh,
   })
 
   const session = sessions.find((s) => s.id === sessionId)
@@ -167,14 +91,13 @@ export default function SessionPage() {
 
   const totalTokens = Object.values(modelUsage).reduce((a, b) => a + b, 0)
 
-  // Auto-scroll to bottom when new messages arrive
+  // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
   }, [messages])
 
-  // Handle message sending with model/agent
   const handleSend = async (message: string, options?: { agent?: string }) => {
     await sendMessage(message, {
       ...(selectedModel && { model: selectedModel }),
@@ -248,25 +171,17 @@ export default function SessionPage() {
                     {/* User Message */}
                     {group.user && (
                       <div className="flex gap-2 md:gap-3">
-                        <div className="size-6 md:size-8 bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-                          <User className="size-3 md:size-4" />
-                        </div>
+                        <MessageAvatar role="user" />
                         <div className="flex-1 min-w-0">
-                          <div className="text-[9px] md:text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
-                            User
-                          </div>
-                          <div className="bg-card border border-border p-3 md:p-4">
+                          <MessageHeader role="user" />
+                          <MessageContent>
                             {group.user.parts.map((part) => {
                               if (part.type === "text") {
-                                return (
-                                  <p key={part.id} className="text-xs md:text-sm whitespace-pre-wrap break-words">
-                                    {part.text as string}
-                                  </p>
-                                )
+                                return <MessageText key={part.id} text={part.text as string} />
                               }
                               return null
                             })}
-                          </div>
+                          </MessageContent>
                         </div>
                       </div>
                     )}
@@ -274,87 +189,59 @@ export default function SessionPage() {
                     {/* Assistant Message */}
                     {group.assistant && (
                       <div className="flex gap-2 md:gap-3">
-                        <div className="size-6 md:size-8 bg-white/10 border border-white/20 text-white flex items-center justify-center shrink-0">
-                          <Bot className="size-3 md:size-4" />
-                        </div>
+                        <MessageAvatar role="assistant" />
                         <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1 md:gap-2 mb-1">
-                            <span className="text-[9px] md:text-[10px] uppercase tracking-wider text-muted-foreground">
-                              Assistant
-                            </span>
-                            {group.assistant.info.modelID && (
-                              <Badge variant="outline" className="text-[8px] md:text-[9px]">
-                                {group.assistant.info.modelID}
-                              </Badge>
-                            )}
-                            {group.assistant.info.tokens && (
-                              <span className="text-[8px] md:text-[9px] text-muted-foreground">
-                                {formatTokens(
-                                  group.assistant.info.tokens.input +
-                                    group.assistant.info.tokens.output
-                                )}{" "}
-                                tokens
-                              </span>
-                            )}
-                          </div>
+                          <MessageHeader
+                            role="assistant"
+                            modelID={group.assistant.info.modelID}
+                            tokens={group.assistant.info.tokens}
+                          />
                           <div className="space-y-2">
                             {group.assistant.parts.map((part) => {
                               if (part.type === "text") {
                                 return (
-                                  <div
-                                    key={part.id}
-                                    className="bg-card border border-border p-3 md:p-4"
-                                  >
-                                    <p className="text-xs md:text-sm whitespace-pre-wrap break-words">
-                                      {part.text as string}
-                                    </p>
-                                  </div>
+                                  <MessageContent key={part.id}>
+                                    <MessageText text={part.text as string} />
+                                  </MessageContent>
                                 )
                               }
-                              if (part.type === "tool-call" || part.type === "tool") {
-                                const toolName = (part.name as string) || "tool"
-                                const icon = toolIcons[toolName] || (
-                                  <Wrench className="size-3" />
-                                )
-                                const partInput = part.input as unknown
-                                const inputStr = partInput
-                                  ? typeof partInput === "string"
-                                    ? partInput.slice(0, 200) + (partInput.length > 200 ? "..." : "")
-                                    : JSON.stringify(partInput, null, 2).slice(0, 200) + (JSON.stringify(partInput).length > 200 ? "..." : "")
-                                  : null
+                              if (part.type === "tool") {
+                                const toolPart = part as unknown as {
+                                  id: string
+                                  tool: string
+                                  state: {
+                                    status: "pending" | "running" | "completed" | "error"
+                                    input?: Record<string, unknown>
+                                    output?: string
+                                    error?: string
+                                  }
+                                }
+                                const toolName = toolPart.tool || "tool"
+                                const icon = toolIcons[toolName] || <Wrench className="size-3" />
+                                const status = toolPart.state.status === "pending" || toolPart.state.status === "running" 
+                                  ? "pending" 
+                                  : toolPart.state.status === "error" 
+                                    ? "error" 
+                                    : "success"
                                 return (
-                                  <div
+                                  <ToolCall
                                     key={part.id}
-                                    className="bg-muted/50 border border-border p-2 md:p-3 font-mono text-[10px] md:text-xs"
-                                  >
-                                    <div className="flex items-center gap-2 text-white/70">
-                                      {icon}
-                                      <span className="uppercase tracking-wider">
-                                        {toolName}
-                                      </span>
-                                    </div>
-                                    {inputStr && (
-                                      <pre className="mt-2 text-[10px] md:text-[11px] text-muted-foreground overflow-x-auto">
-                                        {inputStr}
-                                      </pre>
-                                    )}
-                                  </div>
+                                    name={toolName}
+                                    icon={icon}
+                                    input={toolPart.state.input}
+                                    output={toolPart.state.status === "error" ? toolPart.state.error : toolPart.state.output}
+                                    status={status}
+                                  />
                                 )
                               }
                               if (part.type === "subtask") {
                                 return (
-                                  <div
+                                  <SubtaskCall
                                     key={part.id}
-                                    className="bg-white/5 border border-white/10 p-2 md:p-3"
-                                  >
-                                    <div className="flex items-center gap-2 text-white/60 text-[10px] md:text-xs uppercase tracking-wider mb-1">
-                                      <Bot className="size-3" />
-                                      Sub-Agent: {part.agent as string}
-                                    </div>
-                                    <p className="text-xs md:text-sm text-muted-foreground">
-                                      {part.description as string}
-                                    </p>
-                                  </div>
+                                    agent={part.agent as string}
+                                    description={part.description as string}
+                                    prompt={part.prompt as string}
+                                  />
                                 )
                               }
                               return null
@@ -365,6 +252,11 @@ export default function SessionPage() {
                     )}
                   </div>
                 ))}
+
+                {/* Streaming indicator */}
+                {(isStreaming || isSending) && (
+                  <StreamingIndicator isSending={isSending} streamingText={streamingText} />
+                )}
               </div>
             )}
           </ScrollArea>
@@ -406,7 +298,6 @@ export default function SessionPage() {
               {/* Settings Panel */}
               {showSettings && (
                 <div className="mb-2 md:mb-3 grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 p-2 md:p-3 bg-muted/50 border border-border">
-                  {/* Model Selection */}
                   <div>
                     <label className="text-[9px] md:text-[10px] uppercase tracking-wider text-muted-foreground mb-1 md:mb-1.5 block">
                       Model
@@ -426,18 +317,13 @@ export default function SessionPage() {
                       <option value="">Default</option>
                       {providers.map((provider) =>
                         provider.models.map((model) => (
-                          <option
-                            key={`${provider.id}/${model.id}`}
-                            value={`${provider.id}/${model.id}`}
-                          >
+                          <option key={`${provider.id}/${model.id}`} value={`${provider.id}/${model.id}`}>
                             {provider.id}/{model.id}
                           </option>
                         ))
                       )}
                     </select>
                   </div>
-
-                  {/* Agent Selection */}
                   <div>
                     <label className="text-[9px] md:text-[10px] uppercase tracking-wider text-muted-foreground mb-1 md:mb-1.5 block">
                       Agent
@@ -461,87 +347,65 @@ export default function SessionPage() {
               <ChatInput
                 onSend={handleSend}
                 disabled={isSending || isLoading}
-                placeholder="Type a message... (@ to mention agent)"
-                agents={primaryAgents}
+                placeholder="Type a message... (@ for agents, / for commands)"
+                agents={agents}
+                commands={commands}
               />
             </div>
           </div>
         </div>
 
-        {/* Sidebar - Usage Stats (hidden on mobile, toggleable) */}
+        {/* Mobile sidebar overlay */}
+        {showSidebar && (
+          <div 
+            className="fixed inset-0 bg-black/50 z-10 lg:hidden"
+            onClick={() => setShowSidebar(false)}
+          />
+        )}
+
+        {/* Mobile Sidebar */}
         <aside className={`
-          ${showSidebar ? 'absolute inset-y-0 right-0 z-10' : 'hidden'} 
-          lg:relative lg:block
-          w-64 md:w-72 border-l border-border bg-card p-3 md:p-4 space-y-3 md:space-y-4 overflow-y-auto
+          fixed inset-y-0 right-0 z-20 w-72 border-l border-border bg-card p-3 overflow-y-auto transform transition-transform duration-200
+          ${showSidebar ? 'translate-x-0' : 'translate-x-full'}
+          lg:hidden
         `}>
-          {/* Close button on mobile */}
           <button
             onClick={() => setShowSidebar(false)}
-            className="lg:hidden absolute top-2 right-2 p-1 text-muted-foreground hover:text-foreground"
+            className="absolute top-2 right-2 p-1 text-muted-foreground hover:text-foreground"
           >
             <PanelRightClose className="size-4" />
           </button>
-
-          <DataPanel title="MODEL_USAGE">
-            <ModelUsageBar modelUsage={modelUsage} totalTokens={totalTokens} />
-          </DataPanel>
-
-          <DataPanel title="TOKEN_USAGE">
-            <div className="space-y-1.5 md:space-y-2">
-              <div className="flex justify-between text-[10px] md:text-xs">
-                <span className="text-muted-foreground">Input</span>
-                <span className="font-mono">{formatTokens(usage.input)}</span>
-              </div>
-              <div className="flex justify-between text-[10px] md:text-xs">
-                <span className="text-muted-foreground">Output</span>
-                <span className="font-mono">{formatTokens(usage.output)}</span>
-              </div>
-              <div className="flex justify-between text-[10px] md:text-xs">
-                <span className="text-muted-foreground">Reasoning</span>
-                <span className="font-mono">{formatTokens(usage.reasoning)}</span>
-              </div>
-              <div className="flex justify-between text-[10px] md:text-xs">
-                <span className="text-muted-foreground">Cache Read</span>
-                <span className="font-mono">{formatTokens(usage.cacheRead)}</span>
-              </div>
-              <div className="flex justify-between text-[10px] md:text-xs">
-                <span className="text-muted-foreground">Cache Write</span>
-                <span className="font-mono">{formatTokens(usage.cacheWrite)}</span>
-              </div>
-              <div className="border-t border-border pt-1.5 md:pt-2 mt-1.5 md:mt-2">
-                <div className="flex justify-between text-[10px] md:text-xs">
-                  <span className="text-muted-foreground">Est. Cost</span>
-                  <span className="font-mono text-white">{formatCost(usage.cost)}</span>
-                </div>
-              </div>
-            </div>
-          </DataPanel>
-
-          <DataPanel title="AGENTS_USED">
-            <AgentModelTree messages={messages} />
-          </DataPanel>
-
-          <DataPanel title="SESSION_INFO">
-            <div className="space-y-1.5 md:space-y-2 text-[10px] md:text-xs">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Messages</span>
-                <span className="font-mono">{messages.length}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Created</span>
-                <span className="font-mono">
-                  {session ? new Date(session.time.created).toLocaleDateString() : "--"}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Updated</span>
-                <span className="font-mono">
-                  {session ? new Date(session.time.updated).toLocaleDateString() : "--"}
-                </span>
-              </div>
-            </div>
-          </DataPanel>
+          <div className="pt-8">
+            <SessionSidebarContent
+              modelUsage={modelUsage}
+              totalTokens={totalTokens}
+              usage={usage}
+              messages={messages}
+              session={session}
+              compact
+            />
+          </div>
         </aside>
+
+        {/* Desktop Sidebar */}
+        <ResizablePanel
+          side="right"
+          defaultWidth={280}
+          minWidth={220}
+          maxWidth={400}
+          storageKey="session-right-panel"
+          className="border-l border-border bg-card"
+        >
+          <div className="h-full overflow-y-auto p-3 md:p-4 pt-10">
+            <SessionSidebarContent
+              modelUsage={modelUsage}
+              totalTokens={totalTokens}
+              usage={usage}
+              messages={messages}
+              session={session}
+            />
+          </div>
+        </ResizablePanel>
       </div>
     </div>
   )

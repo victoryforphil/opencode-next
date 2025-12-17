@@ -3,6 +3,7 @@ import { DM_Sans, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AppShell } from "@/components/layout/app-shell"
+import { ProjectProvider } from "@/hooks/use-project-context"
 
 const dmSans = DM_Sans({
   variable: "--font-sans",
@@ -35,7 +36,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AppShell>{children}</AppShell>
+          <ProjectProvider>
+            <AppShell>{children}</AppShell>
+          </ProjectProvider>
         </ThemeProvider>
       </body>
     </html>
