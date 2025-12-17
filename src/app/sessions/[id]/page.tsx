@@ -175,10 +175,11 @@ export default function SessionPage() {
   }, [messages])
 
   // Handle message sending with model/agent
-  const handleSend = async (message: string) => {
+  const handleSend = async (message: string, options?: { agent?: string }) => {
     await sendMessage(message, {
       ...(selectedModel && { model: selectedModel }),
-      ...(selectedAgent && { agent: selectedAgent }),
+      ...(options?.agent && { agent: options.agent }),
+      ...(!options?.agent && selectedAgent && { agent: selectedAgent }),
     })
   }
 
@@ -460,7 +461,8 @@ export default function SessionPage() {
               <ChatInput
                 onSend={handleSend}
                 disabled={isSending || isLoading}
-                placeholder="Type a message..."
+                placeholder="Type a message... (@ to mention agent)"
+                agents={primaryAgents}
               />
             </div>
           </div>

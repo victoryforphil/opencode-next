@@ -61,9 +61,9 @@ export function DailyUsageChart({ data, className }: DailyUsageChartProps) {
             stroke="currentColor"
           />
           <Tooltip
-            formatter={(value: number, name: string) => [
-              formatTokens(value),
-              name.charAt(0).toUpperCase() + name.slice(1),
+            formatter={(value, name) => [
+              formatTokens((value as number) ?? 0),
+              String(name).charAt(0).toUpperCase() + String(name).slice(1),
             ]}
             labelFormatter={(dateStr) => new Date(dateStr).toLocaleDateString()}
             contentStyle={{
@@ -76,13 +76,13 @@ export function DailyUsageChart({ data, className }: DailyUsageChartProps) {
           <Bar
             dataKey="input"
             stackId="tokens"
-            fill="hsl(var(--cyber))"
+            fill="hsl(var(--primary))"
             name="Input Tokens"
           />
           <Bar
             dataKey="output"
             stackId="tokens"
-            fill="hsl(var(--warning))"
+            fill="hsl(var(--muted-foreground))"
             name="Output Tokens"
           />
           <Bar
@@ -132,8 +132,8 @@ export function CostTrendChart({ data, className }: CostTrendChartProps) {
         >
           <defs>
             <linearGradient id="costGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="hsl(var(--cyber))" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="hsl(var(--cyber))" stopOpacity={0} />
+              <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
@@ -149,7 +149,7 @@ export function CostTrendChart({ data, className }: CostTrendChartProps) {
             stroke="currentColor"
           />
           <Tooltip
-            formatter={(value: number) => [formatCost(value), "Cumulative Cost"]}
+            formatter={(value) => [formatCost((value as number) ?? 0), "Cumulative Cost"]}
             labelFormatter={(dateStr) => new Date(dateStr).toLocaleDateString()}
             contentStyle={{
               backgroundColor: "hsl(var(--card))",
@@ -161,7 +161,7 @@ export function CostTrendChart({ data, className }: CostTrendChartProps) {
           <Area
             type="monotone"
             dataKey="cumulative"
-            stroke="hsl(var(--cyber))"
+            stroke="hsl(var(--primary))"
             strokeWidth={2}
             fill="url(#costGradient)"
           />
@@ -202,9 +202,9 @@ export function ModelDistributionChart({ data, className }: ModelDistributionCha
     }))
 
   const COLORS = [
-    "hsl(var(--cyber))",
-    "hsl(var(--warning))",
     "hsl(var(--primary))",
+    "hsl(var(--muted-foreground))",
+    "hsl(var(--chart-2))",
     "hsl(var(--chart-4))",
     "hsl(var(--chart-5))",
     "#8b5cf6"
@@ -234,7 +234,7 @@ export function ModelDistributionChart({ data, className }: ModelDistributionCha
             ))}
           </Pie>
           <Tooltip
-            formatter={(value: number) => [formatTokens(value), "Tokens"]}
+            formatter={(value) => [formatTokens((value as number) ?? 0), "Tokens"]}
             contentStyle={{
               backgroundColor: "hsl(var(--card))",
               border: "1px solid hsl(var(--border))",
